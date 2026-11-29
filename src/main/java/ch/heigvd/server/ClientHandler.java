@@ -19,6 +19,7 @@ public class ClientHandler implements Runnable {
     public void run() {
         try (
                 socket;
+                session;
                 BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                 BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))
         ) {
@@ -35,8 +36,6 @@ public class ClientHandler implements Runnable {
                 }
             }
         } catch (IOException ignored) {
-        } finally {
-            session.close();
         }
     }
 }
