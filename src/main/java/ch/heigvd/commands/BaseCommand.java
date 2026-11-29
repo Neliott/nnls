@@ -1,6 +1,8 @@
 package ch.heigvd.commands;
 
 import picocli.CommandLine;
+
+import java.io.IOException;
 import java.util.concurrent.Callable;
 
 /**
@@ -28,7 +30,11 @@ public abstract class BaseCommand implements Callable<Integer> {
       exitCode = execute();
     } catch (IllegalArgumentException e) {
       System.err.println("Error: " + e.getMessage());
-    } catch (Exception e) {
+    } catch (IOException e) {
+      System.err.println("Error: IO error: " + e.getMessage());
+    }catch (RuntimeException e) {
+      System.err.println("Error: Connection error: " + e.getMessage());
+    }catch (Exception e) {
       System.err.println("Error: Unexpected error: " + e.getMessage());
     }
 
