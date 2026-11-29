@@ -9,7 +9,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 /** Multithreaded TCP server accepting NNLSP client connections on virtual threads. */
-public class TcpServer {
+public class TcpServer implements AutoCloseable {
     private final RoomRegistry roomRegistry;
     private final ServerSocket serverSocket;
     private final ExecutorService executor;
@@ -36,11 +36,12 @@ public class TcpServer {
         try (serverSocket) {
             while (!serverSocket.isClosed()) {
                 Socket clientSocket = serverSocket.accept();
-                executor.submit(new ClientHandler(clientSocket, this.roomRegistry));
+                executor.execute(new ClientHandler(clientSocket, this.roomRegistry));
             }
         } catch (Exception e) {
             if (!serverSocket.isClosed()) {
-                throw new RuntimeException("Error starting server: " + e.getMessage());
+                executor.shutdownNow();
+                throw new RuntimeException("Error starting server: " + e.getMessage(), e);
             }
         }
     }
@@ -57,5 +58,10 @@ public class TcpServer {
             executor.shutdownNow();
             Thread.currentThread().interrupt();
         }
+    }
+
+    @Override
+    public void close() throws IOException {
+        stop();
     }
 }
