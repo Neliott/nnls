@@ -6,7 +6,7 @@ import java.util.Optional;
 /**
  * Pure, socket-independent NNLSP state machine for a single client session.
  */
-public class ServerSession {
+public class ServerSession implements AutoCloseable {
     private final RoomRegistry roomRegistry;
     private SyncRoom currentRoom;
 
@@ -49,6 +49,7 @@ public class ServerSession {
     }
 
     /** Releases the active room reference on disconnect. */
+    @Override
     public void close() {
         currentRoom = null;
     }
