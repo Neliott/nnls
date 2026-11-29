@@ -29,24 +29,21 @@ public class RoomManager implements RoomRegistry {
 
     @Override
     public Optional<SyncRoom> getRoom(String roomCode) {
+        if (roomCode == null) return Optional.empty();
         return Optional.ofNullable(rooms.get(roomCode));
     }
 
     /** Removes a room by its code, returning {@code true} if it existed. */
     public boolean removeRoom(String roomId) {
+        if (roomId == null) return false;
         return rooms.remove(roomId) != null;
     }
 
     private String getRandomUniqueID() {
-        String id;
         StringBuilder sb = new StringBuilder(ID_LENGTH);
-        do {
-            for (int i = 0; i < ID_LENGTH; i++) {
-                sb.append(ALPHANUMERIC.charAt(ThreadLocalRandom.current().nextInt(ALPHANUMERIC.length())));
-            }
-            id = sb.toString();
-            sb.setLength(0);
-        } while (rooms.containsKey(id));
-        return id;
+        for (int i = 0; i < ID_LENGTH; i++) {
+            sb.append(ALPHANUMERIC.charAt(ThreadLocalRandom.current().nextInt(ALPHANUMERIC.length())));
+        }
+        return sb.toString();
     }
 }
