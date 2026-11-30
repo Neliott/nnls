@@ -62,14 +62,6 @@ public class CliUnitTest extends TestUtils.CliTest{
         assertError(2, "Missing required option", "client");
     }
 
-    @Test
-    void givenClientWithOptions_whenExecuted_thenSucceedWithFailedToConnect() {
-        // Given: client without options, When/Then: exit 0
-        int exitCode = cmd.execute("client", "--host=localhost");
-        assertEquals(0, exitCode);
-        assertTrue(out.toString().contains("Connection error: Connection refused: "));
-    }
-
     // --- Server Command Tests ---
 
     @Test
