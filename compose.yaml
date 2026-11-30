@@ -14,7 +14,6 @@ services:
     depends_on:
       - server
     stdin_open: true
-    tty: true
     working_dir: /workspace
     volumes:
       - ./workspace/client1:/workspace
@@ -27,7 +26,6 @@ services:
     depends_on:
       - server
     stdin_open: true
-    tty: true
     working_dir: /workspace
     volumes:
       - ./workspace/client2:/workspace

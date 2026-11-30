@@ -10,16 +10,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.List;
 import java.util.concurrent.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * End-to-End integration test suite covering:
- * 1. Direct multi-client collaborative workflows over real TCP sockets.
- * 2. Simultaneous concurrent push race conditions.
- * 3. Full live containerized synchronization via Docker Compose.
+ * End-to-End integration tests covering in-memory TCP workflows,
+ * concurrency conflict detection, and live Docker Compose synchronization.
  */
 public class DockerSyncTest {
 
@@ -29,7 +25,7 @@ public class DockerSyncTest {
     private static final Path NOTES2 = WS_CLIENT2.resolve("notes.txt");
 
     // =========================================================================
-    // 1. In-process TCP integration tests (run seamlessly in any environment)
+    // 1. In-process TCP Integration Tests
     // =========================================================================
 
     @Test
@@ -40,34 +36,24 @@ public class DockerSyncTest {
         try (TestTcpClient alice = new TestTcpClient(server.getPort());
              TestTcpClient bob = new TestTcpClient(server.getPort())) {
 
-            // Alice creates room and pushes initial content
             String roomCode = alice.send("CREATE notes.txt").substring(3).trim();
             assertEquals(5, roomCode.length());
 
-            String init = "[{\"type\":\"INSERT\",\"pos\":0,\"size\":0,\"lines\":[\"alpha\",\"beta\"]}]";
-            String hashV1 = alice.send("PUSH 0 " + init).substring(3).trim();
-
-            // Bob joins and verifies state
+            String hashV1 = alice.send("PUSH 0 [{\"type\":\"INSERT\",\"pos\":0,\"size\":0,\"lines\":[\"L1\",\"L2\"]}]").substring(3).trim();
             assertTrue(bob.send("JOIN " + roomCode).startsWith("OK notes.txt " + hashV1));
             assertEquals("UP_TO_DATE", bob.send("PULL " + hashV1));
 
             // Alice edits -> v2
-            String aliceEdit = "[{\"type\":\"CHANGE\",\"pos\":1,\"size\":1,\"lines\":[\"beta-v2\"]}]";
-            String hashV2 = alice.send("PUSH " + hashV1 + " " + aliceEdit).substring(3).trim();
+            String hashV2 = alice.send("PUSH " + hashV1 + " [{\"type\":\"CHANGE\",\"pos\":1,\"size\":1,\"lines\":[\"L2-v2\"]}]").substring(3).trim();
 
-            // Bob attempts concurrent edit on v1 -> rejected with conflict
-            String bobEdit = "[{\"type\":\"CHANGE\",\"pos\":1,\"size\":1,\"lines\":[\"beta-bob\"]}]";
-            assertTrue(bob.send("PUSH " + hashV1 + " " + bobEdit).startsWith("ERROR 4 OUTDATED_CHECKSUM " + hashV2));
+            // Bob conflict on outdated v1 -> rejected
+            assertTrue(bob.send("PUSH " + hashV1 + " [{\"type\":\"CHANGE\",\"pos\":1,\"size\":1,\"lines\":[\"L2-bob\"]}]").startsWith("ERROR 4 OUTDATED_CHECKSUM " + hashV2));
 
             // Bob pulls v2, then pushes v3
             assertTrue(bob.send("PULL " + hashV1).startsWith("SYNC " + hashV2));
-            String bobNew = "[{\"type\":\"INSERT\",\"pos\":2,\"size\":0,\"lines\":[\"gamma\"]}]";
-            String hashV3 = bob.send("PUSH " + hashV2 + " " + bobNew).substring(3).trim();
-
-            // Alice pulls v3
+            String hashV3 = bob.send("PUSH " + hashV2 + " [{\"type\":\"INSERT\",\"pos\":2,\"size\":0,\"lines\":[\"L3\"]}]").substring(3).trim();
             assertTrue(alice.send("PULL " + hashV2).startsWith("SYNC " + hashV3));
 
-            // Clean teardown
             assertEquals("OK", alice.send("LEAVE"));
             assertEquals("BYE", alice.send("QUIT"));
             assertEquals("BYE", bob.send("QUIT"));
@@ -128,81 +114,62 @@ public class DockerSyncTest {
     }
 
     // =========================================================================
-    // 2. Docker Compose live container synchronization
+    // 2. Docker Compose Live Sync Test
     // =========================================================================
 
     @Test
     void dockerComposeLiveSyncTest() throws Exception {
-        Assumptions.assumeTrue(isDockerAvailable(), "Docker daemon not running; skipping containerized sync test.");
+        Assumptions.assumeTrue(isDockerAvailable(), "Docker daemon not running; skipping container test.");
         runDockerComposeWorkflow();
     }
 
     public static void main(String[] args) throws Exception {
-        System.out.println("=== NNLS Docker Compose Live Sync Test ===");
         if (!isDockerAvailable()) {
-            System.err.println("[ERROR] Docker daemon is not running. Please start Docker Desktop first.");
+            System.err.println("[ERROR] Docker daemon is not running.");
             System.exit(1);
         }
         runDockerComposeWorkflow();
     }
 
     private static void runDockerComposeWorkflow() throws Exception {
-        Process c1Proc = null;
-        Process c2Proc = null;
-
+        System.out.println("[E2E] Preparing workspaces and launching Docker Compose...");
+        List<String> initialLines = List.of("Hello world from client 1!", "This is a collaborative document.", "Line 3");
         try {
-            // Setup local workspace files
             Files.createDirectories(WS_CLIENT1);
             Files.createDirectories(WS_CLIENT2);
             Files.deleteIfExists(NOTES2);
-            Files.write(NOTES1, List.of("Line 1: Hello from Client 1", "Line 2: Shared document"), StandardCharsets.UTF_8);
+            Files.write(NOTES1, initialLines, StandardCharsets.UTF_8);
 
-            // Start compose stack
             runCommand("docker", "compose", "up", "-d", "--build");
-            Thread.sleep(3000);
+            Thread.sleep(2000);
 
-            // Attach to clients
-            c1Proc = new ProcessBuilder("docker", "attach", "nnls-client1").start();
-            c2Proc = new ProcessBuilder("docker", "attach", "nnls-client2").start();
+            System.out.println("[E2E] Connecting to client containers...");
+            try (var c1 = new ContainerClient("nnls-client1");
+                 var c2 = new ContainerClient("nnls-client2")) {
 
-            var in1 = new BufferedReader(new InputStreamReader(c1Proc.getInputStream(), StandardCharsets.UTF_8));
-            var out1 = new BufferedWriter(new OutputStreamWriter(c1Proc.getOutputStream(), StandardCharsets.UTF_8));
-            var in2 = new BufferedReader(new InputStreamReader(c2Proc.getInputStream(), StandardCharsets.UTF_8));
-            var out2 = new BufferedWriter(new OutputStreamWriter(c2Proc.getOutputStream(), StandardCharsets.UTF_8));
+                System.out.println("[E2E] Client 1 creating room...");
+                c1.send("CREATE notes.txt");
+                String roomCode = c1.readUntil("Room ").replaceAll(".*Room ([A-Z0-9]{5}) created.*", "$1");
 
-            // Client 1 creates room
-            writeLine(out1, "CREATE notes.txt");
-            String createRes = readUntil(in1, "Room ", 8000);
-            Matcher m = Pattern.compile("Room ([A-Z0-9]{5}) created").matcher(createRes);
-            assertTrue(m.find(), "Room code not found in: " + createRes);
-            String roomCode = m.group(1);
+                System.out.println("[E2E] Client 2 joining room " + roomCode + "...");
+                c2.send("JOIN " + roomCode);
+                c2.readUntil("Joined room");
+                assertTrue(waitForFile(NOTES2, 5000), "File notes.txt not created in Client 2 workspace!");
 
-            // Client 2 joins room
-            writeLine(out2, "JOIN " + roomCode);
-            readUntil(in2, "Joined room", 8000);
-            assertTrue(waitForFile(NOTES2, 5000), "File notes.txt was not created in Client 2 workspace!");
+                System.out.println("[E2E] Client 1 pushing edits and Client 2 pulling updates...");
+                Files.write(NOTES1, List.of("Line 1: Hello from Client 1", "Line 2: Shared document", "Line 3: Synced edit!"), StandardCharsets.UTF_8);
+                c1.send("PUSH");
+                c1.readUntil("Push successful");
 
-            // Client 1 edits and pushes
-            Files.write(NOTES1, List.of("Line 1: Hello from Client 1", "Line 2: Shared document", "Line 3: Synced edit!"), StandardCharsets.UTF_8);
-            writeLine(out1, "DIFF");
-            readUntil(in1, "delta(s)", 5000);
-            writeLine(out1, "PUSH");
-            readUntil(in1, "Push successful", 8000);
-
-            // Client 2 pulls and checks sync
-            writeLine(out2, "PULL");
-            readUntil(in2, "Pulled updates", 8000);
-            assertTrue(Files.readAllLines(NOTES2, StandardCharsets.UTF_8).contains("Line 3: Synced edit!"), "Client 2 file out of sync!");
-
-            // Clean exit
-            writeLine(out1, "QUIT");
-            writeLine(out2, "QUIT");
-            Thread.sleep(1000);
-            System.out.println(">>> All Docker Compose live synchronization tests PASSED! <<<");
-
+                c2.send("PULL");
+                c2.readUntil("Pulled updates");
+                assertTrue(Files.readAllLines(NOTES2, StandardCharsets.UTF_8).contains("Line 3: Synced edit!"), "Client 2 out of sync!");
+                System.out.println("[E2E] Disk synchronization verified successfully!");
+            }
         } finally {
-            if (c1Proc != null) c1Proc.destroyForcibly();
-            if (c2Proc != null) c2Proc.destroyForcibly();
+            System.out.println("[E2E] Tearing down Docker Compose...");
+            Files.write(NOTES1, initialLines, StandardCharsets.UTF_8);
+            Files.deleteIfExists(NOTES2);
             runCommand("docker", "compose", "down");
         }
     }
@@ -213,46 +180,64 @@ public class DockerSyncTest {
 
     private static boolean isDockerAvailable() {
         try {
-            return new ProcessBuilder("docker", "info").start().waitFor() == 0;
+            return new ProcessBuilder("docker", "info")
+                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                    .redirectError(ProcessBuilder.Redirect.DISCARD)
+                    .start().waitFor(3, TimeUnit.SECONDS);
         } catch (Exception e) {
             return false;
         }
     }
 
-    private static void writeLine(BufferedWriter writer, String line) throws IOException {
-        writer.write(line + "\n");
-        writer.flush();
-    }
-
-    private static String readUntil(BufferedReader reader, String needle, long timeoutMs) throws IOException {
-        long start = System.currentTimeMillis();
-        StringBuilder sb = new StringBuilder();
-        while (System.currentTimeMillis() - start < timeoutMs) {
-            if (reader.ready()) {
-                String line = reader.readLine();
-                if (line != null) {
-                    sb.append(line).append("\n");
-                    if (line.contains(needle)) return line.trim();
-                }
-            } else {
-                try { Thread.sleep(100); } catch (InterruptedException ignored) {}
-            }
+    private static void runCommand(String... cmd) throws Exception {
+        Process p = new ProcessBuilder(cmd)
+                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start();
+        if (!p.waitFor(60, TimeUnit.SECONDS) || p.exitValue() != 0) {
+            p.destroyForcibly();
+            throw new RuntimeException("Command failed: " + String.join(" ", cmd));
         }
-        throw new IOException("Timeout waiting for '" + needle + "'. Output received:\n" + sb);
     }
 
     private static boolean waitForFile(Path path, long timeoutMs) {
         long start = System.currentTimeMillis();
         while (System.currentTimeMillis() - start < timeoutMs) {
             if (Files.exists(path)) return true;
-            try { Thread.sleep(200); } catch (InterruptedException ignored) {}
+            try { Thread.sleep(150); } catch (InterruptedException ignored) {}
         }
         return false;
     }
 
-    private static void runCommand(String... cmd) throws Exception {
-        Process p = new ProcessBuilder(cmd).start();
-        if (p.waitFor() != 0) throw new RuntimeException("Command failed: " + String.join(" ", cmd));
+    private static class ContainerClient implements AutoCloseable {
+        final Process process;
+        final BufferedReader in;
+        final BufferedWriter out;
+
+        ContainerClient(String container) throws IOException {
+            this.process = new ProcessBuilder("docker", "attach", container).start();
+            this.in = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8));
+            this.out = new BufferedWriter(new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
+        }
+
+        void send(String cmd) throws IOException {
+            out.write(cmd + "\n");
+            out.flush();
+        }
+
+        String readUntil(String needle) throws IOException {
+            String line;
+            while ((line = in.readLine()) != null) {
+                if (line.contains(needle)) return line.trim();
+            }
+            throw new IOException("EOF before finding: " + needle);
+        }
+
+        @Override
+        public void close() {
+            try { send("QUIT"); } catch (Exception ignored) {}
+            process.destroyForcibly();
+        }
     }
 
     private static final class TestTcpClient implements AutoCloseable {
