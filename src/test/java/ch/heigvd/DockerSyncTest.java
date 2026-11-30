@@ -138,7 +138,7 @@ public class DockerSyncTest {
             Files.createDirectories(WS_CLIENT1);
             Files.createDirectories(WS_CLIENT2);
             Files.deleteIfExists(NOTES2);
-            Files.write(NOTES1, initialLines, StandardCharsets.UTF_8);
+            writeWorkspaceFile(NOTES1, initialLines);
 
             runCommand("docker", "compose", "up", "-d", "--build");
             Thread.sleep(2000);
@@ -157,7 +157,7 @@ public class DockerSyncTest {
                 assertTrue(waitForFile(NOTES2, 5000), "File notes.txt not created in Client 2 workspace!");
 
                 System.out.println("[E2E] Client 1 pushing edits and Client 2 pulling updates...");
-                Files.write(NOTES1, List.of("Line 1: Hello from Client 1", "Line 2: Shared document", "Line 3: Synced edit!"), StandardCharsets.UTF_8);
+                writeWorkspaceFile(NOTES1, List.of("Line 1: Hello from Client 1", "Line 2: Shared document", "Line 3: Synced edit!"));
                 c1.send("PUSH");
                 c1.readUntil("Push successful");
 
@@ -167,11 +167,11 @@ public class DockerSyncTest {
 
                 // Simulate conflict: both edit concurrently from the same baseline
                 System.out.println("[E2E] Simulating concurrent conflict...");
-                Files.write(NOTES1, List.of("Line 1: Hello from Client 1", "Line 2: Server version by Client 1"), StandardCharsets.UTF_8);
+                writeWorkspaceFile(NOTES1, List.of("Line 1: Hello from Client 1", "Line 2: Server version by Client 1"));
                 c1.send("PUSH");
                 c1.readUntil("Push successful");
 
-                Files.write(NOTES2, List.of("Line 1: Hello from Client 1", "Line 2: Conflicting edit by Client 2"), StandardCharsets.UTF_8);
+                writeWorkspaceFile(NOTES2, List.of("Line 1: Hello from Client 1", "Line 2: Conflicting edit by Client 2"));
                 c2.send("PUSH");
                 c2.readUntil("Conflict detected");
 
@@ -183,7 +183,7 @@ public class DockerSyncTest {
             }
         } finally {
             System.out.println("[E2E] Tearing down Docker Compose...");
-            Files.write(NOTES1, initialLines, StandardCharsets.UTF_8);
+            writeWorkspaceFile(NOTES1, initialLines);
             Files.deleteIfExists(NOTES2);
             runCommand("docker", "compose", "down");
         }
@@ -213,6 +213,12 @@ public class DockerSyncTest {
             p.destroyForcibly();
             throw new RuntimeException("Command failed: " + String.join(" ", cmd));
         }
+    }
+
+    // Deletes before writing to reclaim ownership on Linux if previously created by a root container
+    private static void writeWorkspaceFile(Path path, List<String> lines) throws IOException {
+        Files.deleteIfExists(path);
+        Files.write(path, lines, StandardCharsets.UTF_8);
     }
 
     private static boolean waitForFile(Path path, long timeoutMs) {

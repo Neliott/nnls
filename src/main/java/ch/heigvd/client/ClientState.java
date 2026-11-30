@@ -49,6 +49,12 @@ public class ClientState implements LocalState {
             }
             out.flush();
         }
+        // Grant read/write permissions to everyone (chmod a+rw / 0666) so files created by a root container
+        // can be edited by non-root host users. Passing ownerOnly=false applies the permission to all users:
+        // https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/File.html#setWritable(boolean,boolean)
+        File file = localPath.toFile();
+        file.setReadable(true, false);
+        file.setWritable(true, false);
     }
     public List<NetworkDelta> computeLocalDiff() throws IOException {
         return DiffEngine.computeDeltas(syncedLines, readLocalLines());
