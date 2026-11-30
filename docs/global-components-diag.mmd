@@ -3,27 +3,32 @@ config:
   layout: dagre
 ---
 flowchart LR
-    subgraph Client ["Package ch.heigvd.client"]
-        User(("Utilisateur<br/>Terminal")) <--> REPL["ClientRepl<br/>(Boucle REPL)"]
-        REPL --> State["ClientState<br/>(Fichier + Baseline)"]
-        REPL --> Parser["ServerResponse<br/>(Parseur)"]
-        State <--> FS[("Fichier local<br/>UTF-8")]
-    end
-
-    subgraph Common ["Package ch.heigvd.common"]
-        Diff["DiffEngine<br/>(java-diff-utils + Gson + SHA-256)"]
-        Delta["NetworkDelta<br/>(INSERT | DELETE | CHANGE)"]
-    end
-
-    subgraph Server ["Package ch.heigvd.server"]
-        TCP["TcpServer<br/>(ServerSocket + Virtual Threads)"] --> Handler["ClientHandler<br/>(1 thread virtuel / client)"]
-        Handler --> Session["ServerSession<br/>(Machine à états)"]
-        Session --> RM["RoomManager<br/>(ConcurrentHashMap)"]
-        RM --> Room["Room<br/>(État synchronisé)"]
-    end
-
-    REPL <-- "TCP / UTF-8<br/>(1 ligne = 1 message)" --> Handler
+ subgraph Client["Package ch.heigvd.client"]
+        REPL["ClientRepl<br>(Boucle REPL)"]
+        User(("Utilisateur<br>Terminal"))
+        State["ClientState<br>(Fichier + Baseline)"]
+        Parser["ServerResponse<br>(Parseur)"]
+        TCPClient["TcpClient<br>(Socket client)"]
+        FS[("Fichier local<br>UTF-8")]
+  end
+ subgraph Common["Package ch.heigvd.common"]
+        Diff["DiffEngine<br>(java-diff-utils + Gson + SHA-256)"]
+  end
+ subgraph Server["Package ch.heigvd.server"]
+        Handler["ClientHandler<br>(1 thread virtuel / client)"]
+        TCP["TcpServer<br>(ServerSocket + Virtual Threads)"]
+        Session["ServerSession<br>(Machine à états)"]
+        RM["RoomManager<br>(ConcurrentHashMap)"]
+        Room["Room<br>(État synchronisé)"]
+  end
+    User <--> REPL
+    REPL --> State & Parser & TCPClient
+    State <--> FS
+    TCP --> Handler
+    Handler --> Session
+    Session --> RM
+    RM --> Room
+    TCPClient <-- "TCP / UTF-8<br>(1 ligne = 1 message)" --> Handler
     State -.-> Diff
     REPL -.-> Diff
     Room -.-> Diff
-    Diff -.-> Delta

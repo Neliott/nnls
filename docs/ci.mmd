@@ -13,7 +13,8 @@ flowchart LR
         Mvn["Java 25 · mvn clean package<br>(Tests JUnit + JAR)"]
   end
  subgraph Job2["Job 2 : Docker"]
-        Dockerfile["Dockerfile<br>"]
+        E2E["Tests E2E Docker Compose<br>(DockerSyncTest)"]
+        Dockerfile["Dockerfile"]
         Verify["docker build -t nnls .<br>(Vérification locale)"]
         MultiArch["Build multi-arch<br>linux/amd64 · linux/arm64"]
   end
@@ -21,13 +22,14 @@ flowchart LR
         ImgMain[("neliott/nnls:main<br>neliott/nnls:latest")]
   end
  subgraph Run["Exécution (compose.yaml)"]
-        Compose["docker compose up<br>server (:4242) + client"]
+        Compose["docker compose up<br>server (:4242) + client1 & client2"]
   end
     Mvn --> Jar
     PR --> Mvn
     PushDev --> Mvn
     PushMain --> Mvn
-    Jar --> Dockerfile
+    Jar --> E2E
+    E2E --> Dockerfile
     Dockerfile -- Si PR --> Verify
     Dockerfile -- Si Push --> MultiArch
     MultiArch -- main ou \ndevelop --> ImgMain
