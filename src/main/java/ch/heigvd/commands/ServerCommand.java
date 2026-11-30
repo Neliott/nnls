@@ -1,7 +1,6 @@
 package ch.heigvd.commands;
 
 import ch.heigvd.server.RoomManager;
-import ch.heigvd.server.RoomRegistry;
 import ch.heigvd.server.TcpServer;
 import picocli.CommandLine.Command;
 
@@ -13,8 +12,7 @@ import picocli.CommandLine.Command;
 public class ServerCommand extends BaseCommand {
   @Override
   protected Integer execute() throws Exception {
-    RoomRegistry registry = new RoomManager();
-    try(TcpServer server = new TcpServer(port, registry)){
+    try(TcpServer server = new TcpServer(port, new RoomManager())){
       server.start();
     }
     return 0;
