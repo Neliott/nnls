@@ -14,7 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 import picocli.CommandLine;
 
 /**
- * Shared utility methods, test constants, and base test harness for CLI and steganography test suites.
+ * Utility methods, test constants, and base test harness for CLI test suites.
  * <br/> Copied from: {@link <a href="https://github.com/Neliott/dai-pw1/blob/main/src/test/java/ch/heigvd/TestUtils.java">dai-pw1</a>}
  */
 public final class TestUtils {
@@ -23,7 +23,7 @@ public final class TestUtils {
     }
 
     /**
-     * Base harness for CLI tests encapsulating stream redirection, temp directory,
+     * Base harness for CLI tests encapsulating stream redirection,
      * picocli command initialization, and lifecycle setup/teardown.
      */
     public abstract static class CliTest {
