@@ -48,7 +48,7 @@ This subcommand connects the application to the server, using given host and por
 * `-p`, `--port <integer>`: *(Optional)* Port of the NNLS server to connect to.
 
 #### 2. `server`
-This subcommand configures and launches the NNLS server on a given port with a given number of threads.
+This subcommand configures and launches the NNLS server on a given port.
 
 * `-p`, `--port <integer>`: *(Optional)* NNLS Server port to expose as the server.
 
