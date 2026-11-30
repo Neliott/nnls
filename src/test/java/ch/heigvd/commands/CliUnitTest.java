@@ -1,6 +1,8 @@
 package ch.heigvd.commands;
 
+import ch.heigvd.Main;
 import org.junit.jupiter.api.Test;
+import picocli.CommandLine;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,7 +26,7 @@ public class CliUnitTest extends TestUtils.CliTest{
     void givenVersionOption_whenExecutingMain_thenSuccessAndDisplaysVersion() {
         // Given: --version option, When: executed, Then: exit 0 and version
         assertEquals(0, cmd.execute("--version"));
-        assertTrue(out.toString().contains("1.0.0"));
+        assertTrue(out.toString().contains(Main.class.getAnnotation(CommandLine.Command.class).version()[0]));
     }
 
     @Test
