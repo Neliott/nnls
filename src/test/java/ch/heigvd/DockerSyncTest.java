@@ -164,7 +164,22 @@ public class DockerSyncTest {
                 c2.send("PULL");
                 c2.readUntil("Pulled updates");
                 assertTrue(Files.readAllLines(NOTES2, StandardCharsets.UTF_8).contains("Line 3: Synced edit!"), "Client 2 out of sync!");
-                System.out.println("[E2E] Disk synchronization verified successfully!");
+
+                // Simulate conflict: both edit concurrently from the same baseline
+                System.out.println("[E2E] Simulating concurrent conflict...");
+                Files.write(NOTES1, List.of("Line 1: Hello from Client 1", "Line 2: Server version by Client 1"), StandardCharsets.UTF_8);
+                c1.send("PUSH");
+                c1.readUntil("Push successful");
+
+                Files.write(NOTES2, List.of("Line 1: Hello from Client 1", "Line 2: Conflicting edit by Client 2"), StandardCharsets.UTF_8);
+                c2.send("PUSH");
+                c2.readUntil("Conflict detected");
+
+                // Resolve conflict: accept remote version (option 1)
+                c2.send("1");
+                c2.readUntil("Accepted remote version");
+                assertTrue(Files.readAllLines(NOTES2, StandardCharsets.UTF_8).contains("Line 2: Server version by Client 1"), "Client 2 did not adopt remote version!");
+                System.out.println("[E2E] Conflict detected and resolved successfully!");
             }
         } finally {
             System.out.println("[E2E] Tearing down Docker Compose...");
