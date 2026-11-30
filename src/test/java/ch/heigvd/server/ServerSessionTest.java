@@ -43,6 +43,16 @@ class ServerSessionTest {
     }
 
     @Test
+    void handlesCloseAndNullConstructor() {
+        assertThrows(NullPointerException.class, () -> new ServerSession(null));
+
+        sessionA.handleMessage("CREATE notes.txt");
+        assertTrue(sessionA.isInRoom());
+        sessionA.close();
+        assertFalse(sessionA.isInRoom());
+    }
+
+    @Test
     void handlesCreateAndJoinValidation() {
         assertEquals("ERROR 5 BAD_ARGUMENTS", sessionA.handleMessage("CREATE"));
         assertEquals("ERROR 5 BAD_ARGUMENTS", sessionA.handleMessage("CREATE my notes.txt"));
