@@ -50,7 +50,6 @@ This subcommand connects the application to the server, using given host and por
 #### 2. `server`
 This subcommand configures and launches the NNLS server on a given port with a given number of threads.
 
-* `-t`, `--threads <integer>`: *(Optional)* Maximum number of threads/rooms in the server at a time.
 * `-p`, `--port <integer>`: *(Optional)* NNLS Server port to expose as the server.
 
 ---

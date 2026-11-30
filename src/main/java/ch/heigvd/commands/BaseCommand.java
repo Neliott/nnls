@@ -11,9 +11,6 @@ import java.util.concurrent.Callable;
  */
 public abstract class BaseCommand implements Callable<Integer> {
 
-  static final private int MIN_PORT = 1;
-  static final private int MAX_PORT = 65535;
-
   @CommandLine.Option(
           names = {"-p", "--port"},
           defaultValue = "4242",
@@ -25,8 +22,6 @@ public abstract class BaseCommand implements Callable<Integer> {
   public Integer call() {
     int exitCode = 1;
     try {
-      validateCommon();
-      validate();
       exitCode = execute();
     } catch (IllegalArgumentException e) {
       System.err.println("Error: " + e.getMessage());
@@ -39,28 +34,6 @@ public abstract class BaseCommand implements Callable<Integer> {
     }
 
     return exitCode;
-  }
-
-  /**
-   * Validates common command parameter, ensuring port is not incoherent
-   *
-   * @throws IllegalArgumentException if validation constraints are violated
-   */
-  protected void validateCommon() throws IllegalArgumentException {
-    if (port < MIN_PORT || port > MAX_PORT) {
-      throw new IllegalArgumentException(
-              "Port must be between "+MIN_PORT+" and "+MAX_PORT+", got: " + port
-      );
-    }
-  }
-
-  /**
-   * Hook for subcommands to perform specific validations before execution.
-   *
-   * @throws Exception if subcommand-specific validation fails
-   */
-  protected void validate() throws Exception {
-    // Default implementation does nothing
   }
 
   /**
