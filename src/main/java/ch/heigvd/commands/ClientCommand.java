@@ -20,7 +20,7 @@ public class ClientCommand extends BaseCommand {
 
   @Override
   protected Integer execute() {
-    new ClientRepl(new TcpClient(host, port), ClientState::new, System.in, System.out);
+    new ClientRepl(new TcpClient(host, port), ClientState::new, System.in, System.out).start();
     return 0;
   }
 }
