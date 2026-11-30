@@ -31,13 +31,26 @@ The executable JAR is generated under `target/nnls-1.0-SNAPSHOT.jar`.
 ## Usage
 
 ```sh
-java -jar target/nnls-1.0-SNAPSHOT.jar --help
+java -jar target/nnls-1.0-SNAPSHOT.jar [GLOBAL OPTIONS] [COMMAND] [COMMAND OPTIONS]
 ```
+
+### Global Options
+
+* `-h`, `--help`: Display usage and help message.
+* `-V`, `--version`: Print application version.
 
 ### Subcommands
 
-* `command1`: Description of command 1.
-* `command2`: Description of command 2.
+#### 1.`client`
+This subcommand connects the application to the server, using given host and port, and launches the NNLS client REPL.
+
+* `-H`, `--host <string>`: *(Required)* Host name of the NNLS server to connect to.
+* `-p`, `--port <integer>`: *(Optional)* Port of the NNLS server to connect to.
+
+#### 2. `server`
+This subcommand configures and launches the NNLS server on a given port.
+
+* `-p`, `--port <integer>`: *(Optional)* NNLS Server port to expose as the server.
 
 ---
 
