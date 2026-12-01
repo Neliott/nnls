@@ -166,3 +166,22 @@ Common types:
 * `refactor`: Code refactoring without behavioral changes
 * `test`: Adding or updating tests
 * `chore`: Build tasks, dependency updates, configuration
+
+---
+
+## Dependencies
+
+Network communication uses only the standard Java classes from the course (`java.net.Socket`, `java.net.ServerSocket`, `java.io.*`, `java.util.concurrent.*`). External Maven dependencies in [pom.xml](pom.xml) are used solely for CLI parsing, diff computation, serialization, and testing:
+
+* **[picocli](https://picocli.info/)** (`info.picocli:picocli:4.7.7`): Command-line parsing, subcommands (`server`, `client`), options (`-H`, `-p`), and `--help`/`--version` output.
+* **[java-diff-utils](https://github.com/java-diff-utils/java-diff-utils)** (`io.github.java-diff-utils:java-diff-utils:4.18`): Computes line-by-line document diffs (`INSERT`, `DELETE`, `CHANGE`).
+* **[Gson](https://github.com/google/gson)** (`com.google.code.gson:gson:2.15.0`): Compact single-line JSON serialization and deserialization of `NetworkDelta` payloads.
+* **[JUnit 5](https://junit.org/junit5/)** (`org.junit.jupiter:junit-jupiter:5.12.0`, `test` scope): Unit and protocol testing.
+
+---
+
+## Sources
+
+* CLI unit test harness (`CliUnitTest`, `TestUtils`) adapted from our PW1 repository: [Neliott/dai-pw1](https://github.com/Neliott/dai-pw1).
+* Official [Gson Javadoc](https://javadoc.io/static/com.google.code.gson/gson/2.8.5/com/google/gson/Gson.html) and [java-diff-utils](https://github.com/java-diff-utils/java-diff-utils) documentation.
+* AI tools (Claude / Gemini) were used for documentation review, test drafting assistance, and code quality checks.
