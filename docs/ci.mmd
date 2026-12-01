@@ -19,7 +19,7 @@ flowchart LR
         MultiArch["Build multi-arch<br>linux/amd64 · linux/arm64"]
   end
  subgraph Registry["GitHub Container Registry (ghcr.io)"]
-        ImgMain[("neliott/nnls:main<br>neliott/nnls:latest")]
+        ImgMain[("neliott/nnls:#branch")]
   end
  subgraph Run["Exécution (compose.yaml)"]
         Compose["docker compose up<br>server (:4242) + client1 & client2"]
