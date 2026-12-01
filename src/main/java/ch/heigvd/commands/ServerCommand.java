@@ -6,7 +6,7 @@ import picocli.CommandLine.Command;
 
 @Command(
     name = "server",
-    description = "This command configures and launches the NNLS server on a given port with a given number of threads.",
+    description = "This command configures and launches the NNLS server on a given port.",
     mixinStandardHelpOptions = true
 )
 public class ServerCommand extends BaseCommand {
