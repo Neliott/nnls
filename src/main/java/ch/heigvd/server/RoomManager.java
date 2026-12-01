@@ -9,7 +9,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public class RoomManager implements RoomRegistry {
     private static final int ID_LENGTH = 5;
-    private static final String ALPHANUMERIC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    private static final String ALPHANUMERIC = "ABCDEFGHIJKLMNPQRSTUVWXYZ123456789";
 
     private final ConcurrentHashMap<String, Room> rooms;
 
