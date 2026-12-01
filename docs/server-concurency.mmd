@@ -1,0 +1,13 @@
+flowchart TB
+    Accept["TcpServer.start()<br/>serverSocket.accept()"] --> VT["Executors.newVirtualThreadPerTaskExecutor()"]
+
+    VT --> T1["Virtual Thread #1<br/>ClientHandler + ServerSession"]
+    VT --> T2["Virtual Thread #2<br/>ClientHandler + ServerSession"]
+    VT --> T3["Virtual Thread #N<br/>ClientHandler + ServerSession"]
+
+    T1 --> RM["RoomManager<br/>ConcurrentHashMap&lt;String, Room&gt;<br/>(putIfAbsent atomique)"]
+    T2 --> RM
+    T3 --> RM
+
+    RM --> R1["Room A7K2P<br/>Moniteur synchronized sur<br/>getState / applyPatch / getChecksum"]
+    RM --> R2["Room X9M4Q<br/>Moniteur synchronized indépendant"]

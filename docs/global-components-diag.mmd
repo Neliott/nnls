@@ -1,0 +1,34 @@
+---
+config:
+  layout: dagre
+---
+flowchart LR
+ subgraph Client["Package ch.heigvd.client"]
+        REPL["ClientRepl<br>(Boucle REPL)"]
+        User(("Utilisateur<br>Terminal"))
+        State["ClientState<br>(Fichier + Baseline)"]
+        Parser["ServerResponse<br>(Parseur)"]
+        TCPClient["TcpClient<br>(Socket client)"]
+        FS[("Fichier local<br>UTF-8")]
+  end
+ subgraph Common["Package ch.heigvd.common"]
+        Diff["DiffEngine<br>(java-diff-utils + Gson + SHA-256)"]
+  end
+ subgraph Server["Package ch.heigvd.server"]
+        Handler["ClientHandler<br>(1 thread virtuel / client)"]
+        TCP["TcpServer<br>(ServerSocket + Virtual Threads)"]
+        Session["ServerSession<br>(Machine à états)"]
+        RM["RoomManager<br>(ConcurrentHashMap)"]
+        Room["Room<br>(État synchronisé)"]
+  end
+    User <--> REPL
+    REPL --> State & Parser & TCPClient
+    State <--> FS
+    TCP --> Handler
+    Handler --> Session
+    Session --> RM
+    RM --> Room
+    TCPClient <-- "TCP / UTF-8<br>(1 ligne = 1 message)" --> Handler
+    State -.-> Diff
+    REPL -.-> Diff
+    Room -.-> Diff

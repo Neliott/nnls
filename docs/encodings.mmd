@@ -1,0 +1,15 @@
+flowchart LR
+    Console["Console (ClientRepl)<br/>System.in / System.out"]
+    File[("Fichier local (ClientState)<br/>Disque")]
+
+    subgraph Core ["Client — Mémoire & DiffEngine"]
+        Lines["List&lt;String&gt;<br/>(lignes sans fin de ligne)"]
+        Hash["SHA-256 & JSON<br/>Jointure stricte LF + UTF-8"]
+        Lines --- Hash
+    end
+
+    Server["Serveur (ClientHandler)<br/>Socket TCP"]
+
+    Console <-- "UTF-8<br/>Écriture : OS (newLine)" --> Lines
+    File <-- "UTF-8<br/>Lecture : LF / CRLF<br/>Écriture : OS (newLine)" --> Lines
+    Core <-- "TCP · UTF-8<br/>1 message = 1 ligne<br/>Délimiteur strict : LF" --> Server

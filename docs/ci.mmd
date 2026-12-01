@@ -1,0 +1,36 @@
+---
+config:
+  layout: dagre
+---
+flowchart LR
+ subgraph Trigger["GitHub (main / develop)"]
+        PR["Pull Request"]
+        PushDev["Push -> develop"]
+        PushMain["Push -> main"]
+  end
+ subgraph Job1["Job 1 : Build & Test"]
+        Jar[("Artefact<br>nnls-jar")]
+        Mvn["Java 25 · mvn clean package<br>(Tests JUnit + JAR)"]
+  end
+ subgraph Job2["Job 2 : Docker"]
+        E2E["Tests E2E Docker Compose<br>(DockerSyncTest)"]
+        Dockerfile["Dockerfile"]
+        Verify["docker build -t nnls .<br>(Vérification locale)"]
+        MultiArch["Build multi-arch<br>linux/amd64 · linux/arm64"]
+  end
+ subgraph Registry["GitHub Container Registry (ghcr.io)"]
+        ImgMain[("neliott/nnls:#branch")]
+  end
+ subgraph Run["Exécution (compose.yaml)"]
+        Compose["docker compose up<br>server (:4242) + client1 & client2"]
+  end
+    Mvn --> Jar
+    PR --> Mvn
+    PushDev --> Mvn
+    PushMain --> Mvn
+    Jar --> E2E
+    E2E --> Dockerfile
+    Dockerfile -- Si PR --> Verify
+    Dockerfile -- Si Push --> MultiArch
+    MultiArch -- main ou \ndevelop --> ImgMain
+    ImgMain --> Compose
