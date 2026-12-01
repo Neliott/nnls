@@ -118,6 +118,21 @@ docker run --rm ghcr.io/neliott/nnls:develop
 
 You can also use `ghcr.io/neliott/nnls:main` or `ghcr.io/neliott/nnls:develop` in [compose.yaml](compose.yaml) instead of `ghcr.io/neliott/nnls:latest`.
 
+### Run Server and Clients with Docker (`docker run`)
+
+Run the server and clients standalone with Docker (without Docker Compose):
+
+```sh
+# Start the server on port 4242
+docker run --rm -p 4242:4242 ghcr.io/neliott/nnls:latest server -p 4242
+
+# Start a client on macOS / Windows (Docker Desktop)
+docker run --rm -it -v "$(pwd):/workspace" -w /workspace ghcr.io/neliott/nnls:latest client -H host.docker.internal -p 4242
+
+# Start a client on Linux
+docker run --rm -it --network host -v "$(pwd):/workspace" -w /workspace ghcr.io/neliott/nnls:latest client -H localhost -p 4242
+```
+
 ### Run Server and Clients with Docker Compose
 
 An example Compose configuration is provided in [compose.yaml](compose.yaml) (starting a `server` and two interactive `client` containers with local workspaces):
@@ -151,3 +166,22 @@ Common types:
 * `refactor`: Code refactoring without behavioral changes
 * `test`: Adding or updating tests
 * `chore`: Build tasks, dependency updates, configuration
+
+---
+
+## Dependencies
+
+Network communication uses only the standard Java classes from the course (`java.net.Socket`, `java.net.ServerSocket`, `java.io.*`, `java.util.concurrent.*`). External Maven dependencies in [pom.xml](pom.xml) are used solely for CLI parsing, diff computation, serialization, and testing:
+
+* **[picocli](https://picocli.info/)** (`info.picocli:picocli:4.7.7`): Command-line parsing, subcommands (`server`, `client`), options (`-H`, `-p`), and `--help`/`--version` output.
+* **[java-diff-utils](https://github.com/java-diff-utils/java-diff-utils)** (`io.github.java-diff-utils:java-diff-utils:4.18`): Computes line-by-line document diffs (`INSERT`, `DELETE`, `CHANGE`).
+* **[Gson](https://github.com/google/gson)** (`com.google.code.gson:gson:2.15.0`): Compact single-line JSON serialization and deserialization of `NetworkDelta` payloads.
+* **[JUnit 5](https://junit.org/junit5/)** (`org.junit.jupiter:junit-jupiter:5.12.0`, `test` scope): Unit and protocol testing.
+
+---
+
+## Sources
+
+* CLI unit test harness (`CliUnitTest`, `TestUtils`) adapted from our PW1 repository: [Neliott/dai-pw1](https://github.com/Neliott/dai-pw1).
+* Official [Gson Javadoc](https://javadoc.io/static/com.google.code.gson/gson/2.8.5/com/google/gson/Gson.html) and [java-diff-utils](https://github.com/java-diff-utils/java-diff-utils) documentation.
+* AI tools (Claude / Gemini) were used for documentation review, test drafting assistance, and code quality checks.

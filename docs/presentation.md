@@ -42,8 +42,8 @@
 **6:00 – 7:30 (1m30) — Découplage, Tests & CI/CD Docker (Eliott)**
 
 * **Découplage pour la testabilité :** interfaces `RoomRegistry`/`SyncRoom` côté serveur et `ClientTransport` côté client permettant d'injecter des mocks en mémoire.
-* **Tests unitaires :** **65 tests JUnit 5** rapides et 100 % hors réseau (`ServerSessionTest`, `ClientReplTest`, et validation de concurrence sur `RoomTest`).
+* **Tests unitaires :** **66 tests JUnit 5** rapides et 100 % hors réseau (`ServerSessionTest`, `ClientReplTest`, et validation de concurrence sur `RoomTest`).
 * **Pipeline GitHub Actions (`ci.yml`) :**
-* Job `test` bloquant (`mvn clean package` + exécution des 65 tests).
+* Job `test` bloquant (`mvn clean package` + exécution des 66 tests).
 * Build Docker multi-arch (`linux/amd64` et `linux/arm64`) sur un runtime léger **JRE 25**.
 * Publication automatique sur `ghcr.io/neliott/nnls` (utilisé pour le déploiement Portainer).
