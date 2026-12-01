@@ -57,7 +57,11 @@ This subcommand configures and launches the NNLS server on a given port.
 ## Running Tests
 
 ```sh
+# Run unit and protocol tests
 ./mvnw test
+
+# Run Docker Compose end-to-end sync test
+./mvnw test -Dtest=DockerSyncTest
 ```
 
 ---
@@ -116,12 +120,12 @@ You can also use `ghcr.io/neliott/nnls:main` or `ghcr.io/neliott/nnls:develop` i
 
 ### Run Server and Clients with Docker Compose
 
-An example Compose configuration is provided in [compose.yaml](compose.yaml) (starting a `server` and a `client` connected on Compose's default network). From the repository root:
+An example Compose configuration is provided in [compose.yaml](compose.yaml) (starting a `server` and two interactive `client` containers with local workspaces):
 
 ```sh
-docker compose up -d
-docker compose ps
-docker compose logs -f
+docker compose up -d --build
+docker attach nnls-client1   # Terminal 1 (REPL): CREATE notes.txt
+docker attach nnls-client2   # Terminal 2 (REPL): JOIN <roomCode>
 docker compose down
 ```
 

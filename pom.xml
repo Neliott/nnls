@@ -61,6 +61,11 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
+                <configuration>
+                    <excludes>
+                        <exclude>**/DockerSyncTest.java</exclude>
+                    </excludes>
+                </configuration>
             </plugin>
 
             <!-- Shade plugin to produce an executable FAT JAR with dependencies -->
