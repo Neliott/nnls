@@ -219,6 +219,7 @@ public class DockerSyncTest {
     private static void writeWorkspaceFile(Path path, List<String> lines) throws IOException {
         Files.deleteIfExists(path);
         Files.write(path, lines, StandardCharsets.UTF_8);
+        try { Thread.sleep(200); } catch (InterruptedException ignored) {}
     }
 
     private static boolean waitForFile(Path path, long timeoutMs) {
