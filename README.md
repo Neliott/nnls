@@ -118,6 +118,21 @@ docker run --rm ghcr.io/neliott/nnls:develop
 
 You can also use `ghcr.io/neliott/nnls:main` or `ghcr.io/neliott/nnls:develop` in [compose.yaml](compose.yaml) instead of `ghcr.io/neliott/nnls:latest`.
 
+### Run Server and Clients with Docker (`docker run`)
+
+Run the server and clients standalone with Docker (without Docker Compose):
+
+```sh
+# Start the server on port 4242
+docker run --rm -p 4242:4242 ghcr.io/neliott/nnls:latest server -p 4242
+
+# Start a client on macOS / Windows (Docker Desktop)
+docker run --rm -it -v "$(pwd):/workspace" -w /workspace ghcr.io/neliott/nnls:latest client -H host.docker.internal -p 4242
+
+# Start a client on Linux
+docker run --rm -it --network host -v "$(pwd):/workspace" -w /workspace ghcr.io/neliott/nnls:latest client -H localhost -p 4242
+```
+
 ### Run Server and Clients with Docker Compose
 
 An example Compose configuration is provided in [compose.yaml](compose.yaml) (starting a `server` and two interactive `client` containers with local workspaces):
