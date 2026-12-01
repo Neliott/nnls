@@ -1,0 +1,31 @@
+%%{init: {'sequence': {'actorFontSize': 18, 'messageFontSize': 15, 'noteFontSize': 14, 'actorMargin': 160, 'messageMargin': 32}}}%%
+sequenceDiagram
+    participant A as Client A (Owner)
+    participant S as Serveur<br/>TCP :4242 • UTF-8
+    participant B as Client B (Guest)
+
+    Note over A,B: 1. Création & Join (1 message = 1 ligne terminée par \n)
+    A->>S: CREATE notes.txt \n
+    S-->>A: OK A7B9X \n
+    B->>S: JOIN A7B9X \n
+    S-->>B: OK notes.txt 0 [] \n
+
+    Note over A,B: 2. Push (delta JSON compact) & Pull
+    A->>S: PUSH 0 [{"type":"INSERT","pos":0,"size":0,"lines":["Hello"]}] \n
+    S-->>A: OK sha256_v1 \n
+    B->>S: PULL 0 \n
+    S-->>B: SYNC sha256_v1 [fullState] \n
+
+    rect rgba(255, 220, 220, 0.35)
+        Note over A,B: 3. Conflit optimiste (SHA-256) & Rebase
+        A->>S: PUSH sha256_v1 [CHANGE "Hello" -> "Alice"] \n
+        S-->>A: OK sha256_v2 \n
+        B->>S: PUSH sha256_v1 [CHANGE "Hello" -> "Bob"] \n
+        S-->>B: ERROR 4 OUTDATED_CHECKSUM sha256_v2 [fullState] \n
+        Note right of B: Rebase local sur sha256_v2
+    end
+
+    Note over A,B: 4. Fin de session (propre vs coupure)
+    A->>S: LEAVE / QUIT \n
+    S-->>A: OK / BYE \n
+    B--xS: Coupure TCP (EOF → nettoyage session)

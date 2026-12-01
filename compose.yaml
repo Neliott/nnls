@@ -1,0 +1,34 @@
+services:
+  server:
+    build: .
+    image: ghcr.io/neliott/nnls:latest
+    container_name: nnls-server
+    ports:
+      - 4242:4242
+    command: ["server", "-p", "4242"]
+
+  client1:
+    build: .
+    image: ghcr.io/neliott/nnls:latest
+    container_name: nnls-client1
+    depends_on:
+      - server
+    stdin_open: true
+    working_dir: /workspace
+    volumes:
+      - ./workspace/client1:/workspace
+    command: ["client", "-H", "server", "-p", "4242"]
+
+  client2:
+    build: .
+    image: ghcr.io/neliott/nnls:latest
+    container_name: nnls-client2
+    depends_on:
+      - server
+    stdin_open: true
+    working_dir: /workspace
+    volumes:
+      - ./workspace/client2:/workspace
+    command: ["client", "-H", "server", "-p", "4242"]
+
+
